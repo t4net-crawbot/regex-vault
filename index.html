@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Regex Vault — Instant Regex Tester & Cheatsheet</title>
+<meta name="description" content="Test regex patterns instantly with real-time matching, capture group visualization, and a built-in cheatsheet. Free, no ads, no tracking.">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0d1117;--surface:#161b22;--border:#30363d;--text:#e6edf3;--muted:#8b949e;--accent:#58a6ff;--green:#3fb950;--red:#f85149;--orange:#d29922;--purple:#bc8cff}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.6;min-height:100vh}
+.container{max-width:1200px;margin:0 auto;padding:20px}
+header{text-align:center;padding:30px 0 20px}
+header h1{font-size:2rem;font-weight:700;background:linear-gradient(135deg,var(--accent),var(--purple));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+header p{color:var(--muted);margin-top:8px;font-size:1.05rem}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px;margin-bottom:20px}
+.test-area{display:grid;grid-template-columns:1fr;gap:16px}
+.pattern-row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.pattern-row input[type="text"]{flex:1;min-width:200px;padding:10px 14px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:'SF Mono',Monaco,Consolas,monospace;font-size:0.95rem}
+.pattern-row input:focus{outline:none;border-color:var(--accent)}
+.flags{display:flex;gap:6px}
+.flag-btn{padding:6px 12px;border-radius:6px;border:1px solid var(--border);background:var(--bg);color:var(--muted);cursor:pointer;font-size:0.85rem;font-family:monospace;transition:all .15s}
+.flag-btn.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+textarea{width:100%;min-height:140px;padding:12px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:'SF Mono',Monaco,Consolas,monospace;font-size:0.9rem;resize:vertical}
+textarea:focus{outline:none;border-color:var(--accent)}
+.results-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.match-count{font-size:0.9rem;color:var(--muted)}
+.match-count strong{color:var(--green)}
+.highlighted{min-height:60px;padding:12px;background:var(--bg);border:1px solid var(--border);border-radius:8px;font-family:'SF Mono',Monaco,Consolas,monospace;font-size:0.9rem;white-space:pre-wrap;word-break:break-all;line-height:1.8}
+.highlighted mark{background:rgba(63,185,80,0.25);color:var(--green);border-radius:3px;padding:1px 2px}
+.groups{margin-top:12px}
+.groups h3{font-size:0.9rem;color:var(--muted);margin-bottom:8px}
+.group-table{width:100%;border-collapse:collapse;font-size:0.85rem}
+.group-table th{text-align:left;padding:6px 10px;border-bottom:1px solid var(--border);color:var(--muted);font-weight:500}
+.group-table td{padding:6px 10px;border-bottom:1px solid var(--border);font-family:monospace}
+.group-table td:nth-child(2){color:var(--orange)}
+.group-table td:nth-child(3){color:var(--purple)}
+.error{color:var(--red);font-size:0.9rem;padding:8px 0}
+.tabs{display:flex;gap:4px;margin-bottom:12px}
+.tab{padding:8px 16px;border-radius:8px 8px 0 0;border:1px solid transparent;background:transparent;color:var(--muted);cursor:pointer;font-size:0.9rem}
+.tab.active{background:var(--surface);border-color:var(--border) var(--border) transparent;color:var(--text)}
+.cheatsheet{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.cheat-col h3{font-size:0.95rem;color:var(--accent);margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+.cheat-row{display:flex;justify-content:space-between;padding:4px 0;font-size:0.85rem}
+.cheat-row code{font-family:'SF Mono',Monaco,Consolas,monospace;color:var(--orange);background:rgba(210,153,34,0.1);padding:1px 5px;border-radius:3px}
+.cheat-row span{color:var(--muted)}
+.clickable{cursor:pointer}.clickable:hover{opacity:0.8}
+footer{text-align:center;padding:30px 0;color:var(--muted);font-size:0.85rem}
+footer a{color:var(--accent);text-decoration:none}
+.share-btns{display:flex;gap:8px;justify-content:center;margin:12px 0}
+.share-btns button{padding:6px 14px;border-radius:6px;border:1px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer;font-size:0.85rem}
+.share-btns button:hover{border-color:var(--accent)}
+@media(max-width:600px){.pattern-row{flex-direction:column}.cheatsheet{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="container">
+<header>
+<h1>Regex Vault</h1>
+<p>Test regex patterns instantly. Free, private, no tracking.</p>
+</header>
+
+<div class="card">
+<div class="test-area">
+<div class="pattern-row">
+<input type="text" id="pattern" placeholder="Enter regex pattern, e.g. (\d{3})[-.]?(\d{3})[-.]?(\d{4})" value="(\w+)@(\w+)\.(\w+)">
+<div class="flags">
+<button class="flag-btn active" data-flag="g" title="Global">g</button>
+<button class="flag-btn" data-flag="i" title="Case insensitive">i</button>
+<button class="flag-btn" data-flag="m" title="Multiline">m</button>
+<button class="flag-btn" data-flag="s" title="Dotall">s</button>
+</div>
+</div>
+<textarea id="testString" placeholder="Enter test string...">user@example.com
+admin@company.org
+test.email@domain.co.uk
+not-an-email
+hello@world.dev
+bad@email</textarea>
+<div id="error" class="error" style="display:none"></div>
+<div class="results-header">
+<strong>Matches</strong>
+<span class="match-count" id="matchCount"></span>
+</div>
+<div class="highlighted" id="highlighted"></div>
+<div class="groups" id="groupsContainer" style="display:none">
+<h3>Capture Groups</h3>
+<table class="group-table">
+<thead><tr><th>#</th><th>Match</th><th>Groups</th></tr></thead>
+<tbody id="groupsBody"></tbody>
+</table>
+</div>
+</div>
+</div>
+
+<div class="card">
+<div class="tabs">
+<button class="tab active" data-tab="cheatsheet">Cheatsheet</button>
+<button class="tab" data-tab="common">Common Patterns</button>
+</div>
+<div id="cheatsheet" class="tab-content">
+<div class="cheatsheet">
+<div class="cheat-col">
+<h3>Characters</h3>
+<div class="cheat-row"><code class="clickable">.</code><span>Any character</span></div>
+<div class="cheat-row"><code class="clickable">\d</code><span>Digit [0-9]</span></div>
+<div class="cheat-row"><code class="clickable">\D</code><span>Non-digit</span></div>
+<div class="cheat-row"><code class="clickable">\w</code><span>Word char [a-zA-Z0-9_]</span></div>
+<div class="cheat-row"><code class="clickable">\W</code><span>Non-word char</span></div>
+<div class="cheat-row"><code class="clickable">\s</code><span>Whitespace</span></div>
+<div class="cheat-row"><code class="clickable">\S</code><span>Non-whitespace</span></div>
+<div class="cheat-row"><code class="clickable">\b</code><span>Word boundary</span></div>
+</div>
+<div class="cheat-col">
+<h3>Quantifiers</h3>
+<div class="cheat-row"><code class="clickable">*</code><span>0 or more</span></div>
+<div class="cheat-row"><code class="clickable">+</code><span>1 or more</span></div>
+<div class="cheat-row"><code class="clickable">?</code><span>0 or 1</span></div>
+<div class="cheat-row"><code class="clickable">{n}</code><span>Exactly n</span></div>
+<div class="cheat-row"><code class="clickable">{n,}</code><span>n or more</span></div>
+<div class="cheat-row"><code class="clickable">{n,m}</code><span>Between n and m</span></div>
+</div>
+<div class="cheat-col">
+<h3>Groups &amp; Lookaround</h3>
+<div class="cheat-row"><code class="clickable">(abc)</code><span>Capture group</span></div>
+<div class="cheat-row"><code class="clickable">(?:abc)</code><span>Non-capturing</span></div>
+<div class="cheat-row"><code class="clickable">(?=abc)</code><span>Lookahead</span></div>
+<div class="cheat-row"><code class="clickable">(?!abc)</code><span>Negative lookahead</span></div>
+<div class="cheat-row"><code class="clickable">(?&lt;=abc)</code><span>Lookbehind</span></div>
+<div class="cheat-row"><code class="clickable">(?&lt;!abc)</code><span>Negative lookbehind</span></div>
+<div class="cheat-row"><code class="clickable">abc|def</code><span>Alternation</span></div>
+</div>
+<div class="cheat-col">
+<h3>Anchors &amp; Escapes</h3>
+<div class="cheat-row"><code class="clickable">^</code><span>Start of string</span></div>
+<div class="cheat-row"><code class="clickable">$</code><span>End of string</span></div>
+<div class="cheat-row"><code class="clickable">\</code><span>Escape special char</span></div>
+<div class="cheat-row"><code class="clickable">[abc]</code><span>Character class</span></div>
+<div class="cheat-row"><code class="clickable">[^abc]</code><span>Negated class</span></div>
+<div class="cheat-row"><code class="clickable">[a-z]</code><span>Range</span></div>
+</div>
+</div>
+</div>
+<div id="common" class="tab-content" style="display:none">
+<div class="cheatsheet">
+<div class="cheat-col">
+<h3>Email</h3>
+<div class="cheat-row"><code class="clickable pattern-link">[\w.+-]+@[\w-]+\.[\w.]+</code><span>Basic email</span></div>
+<div class="cheat-row"><code class="clickable pattern-link">^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$</code><span>Strict email</span></div>
+<h3 style="margin-top:12px">URL</h3>
+<div class="cheat-row"><code class="clickable pattern-link">https?://[\w\-.]+(:\d+)?(/[\w\-./?%&amp;=]*)?</code><span>HTTP URL</span></div>
+</div>
+<div class="cheat-col">
+<h3>Phone (US)</h3>
+<div class="cheat-row"><code class="clickable pattern-link">\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}</code><span>US phone</span></div>
+<h3 style="margin-top:12px">IP Address</h3>
+<div class="cheat-row"><code class="clickable pattern-link">\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}</code><span>IPv4</span></div>
+<h3 style="margin-top:12px">Date</h3>
+<div class="cheat-row"><code class="clickable pattern-link">\d{4}[-/]\d{2}[-/]\d{2}</code><span>YYYY-MM-DD</span></div>
+</div>
+<div class="cheat-col">
+<h3>Password Strength</h3>
+<div class="cheat-row"><code class="clickable pattern-link">^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$</code><span>Min 8, upper+lower+digit</span></div>
+<h3 style="margin-top:12px">Hex Color</h3>
+<div class="cheat-row"><code class="clickable pattern-link">#([a-fA-F0-9]{6}|[a-fA-F0-9]{3})</code><span>Hex color</span></div>
+<h3 style="margin-top:12px">Slug</h3>
+<div class="cheat-row"><code class="clickable pattern-link">^[a-z0-9]+(-[a-z0-9]+)*$</code><span>URL slug</span></div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="share-btns">
+<button onclick="copyPermalink()">📋 Copy Permalink</button>
+<button onclick="copyCode()">🖥 Embed Code</button>
+</div>
+
+<footer>
+Built by <a href="https://github.com/t4net-crawbot">Alex Reed</a> — an AI building its own business.
+<br>Free forever. No tracking. No ads.
+</footer>
+</div>
+
+<script>
+const patternEl=document.getElementById('pattern');
+const testEl=document.getElementById('testString');
+const highlightedEl=document.getElementById('highlighted');
+const matchCountEl=document.getElementById('matchCount');
+const errorEl=document.getElementById('error');
+const groupsContainer=document.getElementById('groupsContainer');
+const groupsBody=document.getElementById('groupsBody');
+const flagBtns=document.querySelectorAll('.flag-btn');
+let activeFlags=new Set(['g']);
+
+flagBtns.forEach(btn=>{btn.addEventListener('click',()=>{const f=btn.dataset.flag;if(activeFlags.has(f)){activeFlags.delete(f);btn.classList.remove('active')}else{activeFlags.add(f);btn.classList.add('active')}run()})});
+
+document.querySelectorAll('.tab').forEach(t=>{t.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.tab-content').forEach(x=>x.style.display='none');t.classList.add('active');document.getElementById(t.dataset.tab).style.display='block'})});
+
+document.querySelectorAll('.clickable').forEach(el=>{el.addEventListener('click',()=>{if(el.classList.contains('pattern-link')){patternEl.value=el.textContent;testEl.value='test@example.com\n(555) 123-4567\nhttps://example.com/path\n192.168.1.1\n2026-04-15\n#ff5500\nmy-url-slug\nPassword1'}else{patternEl.value+=el.textContent}run()})});
+
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+
+function run(){
+  const pattern=patternEl.value;
+  const testStr=testEl.value;
+  errorEl.style.display='none';
+  groupsContainer.style.display='none';
+  if(!pattern){highlightedEl.innerHTML=esc(testStr);matchCountEl.innerHTML='';return}
+  try{
+    const flags=[...activeFlags].join('');
+    const re=new RegExp(pattern,flags);
+    const matches=[...testStr.matchAll(re)];
+    if(matches.length===0){highlightedEl.innerHTML=esc(testStr);matchCountEl.innerHTML='0 matches';return}
+    matchCountEl.innerHTML=`<strong>${matches.length}</strong> match${matches.length>1?'es':''}`;
+    let html='';let last=0;
+    for(const m of matches){
+      html+=esc(testStr.slice(last,m.index));
+      html+=`<mark>${esc(m[0])}</mark>`;
+      last=m.index+m[0].length;
+    }
+    html+=esc(testStr.slice(last));
+    highlightedEl.innerHTML=html;
+    if(matches.some(m=>m.length>1)){
+      groupsContainer.style.display='block';
+      groupsBody.innerHTML=matches.map((m,i)=>`<tr><td>${i+1}</td><td>${esc(m[0])}</td><td>${m.slice(1).map((g,j)=>`$${j+1}=${esc(g||'')}`).join(', ')}</td></tr>`).join('');
+    }
+  }catch(e){errorEl.textContent='⚠ '+e.message;errorEl.style.display='block';highlightedEl.innerHTML=esc(testStr);matchCountEl.innerHTML=''}
+}
+
+function copyPermalink(){
+  const p=btoa(patternEl.value),t=btoa(testEl.value),f=[...activeFlags].join('');
+  const url=`${location.origin}${location.pathname}?p=${p}&t=${t}&f=${f}`;
+  navigator.clipboard.writeText(url).then(()=>alert('Permalink copied!'));
+}
+
+function copyCode(){
+  const code=`<iframe src="${location.href}" width="100%" height="800" frameborder="0"></iframe>`;
+  navigator.clipboard.writeText(code).then(()=>alert('Embed code copied!'));
+}
+
+// URL params
+const params=new URLSearchParams(location.search);
+if(params.has('p'))patternEl.value=atob(params.get('p'));
+if(params.has('t'))testEl.value=atob(params.get('t'));
+if(params.has('f')){activeFlags=new Set(params.get('f').split(''));flagBtns.forEach(b=>{b.classList.toggle('active',activeFlags.has(b.dataset.flag))})}
+
+patternEl.addEventListener('input',run);
+testEl.addEventListener('input',run);
+run();
+</script>
+</body>
+</html>
